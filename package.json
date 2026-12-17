@@ -1,0 +1,1 @@
+{"description":"Interactive educational simulator: transparent vs shielded (AnomaPay-style) payments. Simulation only — no wallet, no chain.","name":"privasi-jelas","private":true,"scripts":{"test":"node --test"},"type":"module","version":"0.1.0"}

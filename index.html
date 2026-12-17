@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrivasiJelas — Transparan vs Shielded, Dijelaskan dengan Simulasi</title>
+<style>
+  body{font-family:system-ui,sans-serif;max-width:880px;margin:0 auto;padding:24px;line-height:1.55;color:#17202a;background:#fdfcf8}
+  .banner{background:#fff200;border:2px solid #17202a;padding:10px 14px;font-weight:600}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0}
+  @media(max-width:640px){.grid{grid-template-columns:1fr}}
+  .card{border:2px solid #17202a;padding:14px;background:#fff}
+  .card h2{margin-top:0;font-size:1.05rem}
+  pre{white-space:pre-wrap;background:#f4f1e6;padding:10px;min-height:120px}
+  button{font:inherit;padding:8px 12px;margin:4px 4px 4px 0;border:2px solid #17202a;background:#fff;cursor:pointer}
+  button:hover{background:#fff200}
+</style>
+</head>
+<body>
+<h1>PrivasiJelas</h1>
+<p class="banner">SIMULASI EDUKASI — bukan aplikasi AnomaPay asli. Tidak ada wallet, tidak ada transaksi onchain, tidak ada dana. Model shielded pool mengikuti dokumentasi resmi AnomaPay: total pool publik, kepemilikan di dalam pool privat.</p>
+<p>Ani, Budi, dan Citra punya saldo awal. Coba kirim secara <strong>transparan</strong> vs <strong>shielded</strong>, lalu lihat apa yang bisa dilihat orang luar.</p>
+<div>
+  <button id="b-transparent">1. Ani → Budi 30 (transparan)</button>
+  <button id="b-shield">2. Ani shield 40 ke pool</button>
+  <button id="b-shielded">3. Ani → Citra 25 (shielded)</button>
+  <button id="b-reset">Reset</button>
+</div>
+<div class="grid">
+  <section class="card"><h2>👀 Yang dilihat orang luar</h2><pre id="outsider"></pre></section>
+  <section class="card"><h2>🔐 Yang dilihat Ani sendiri</h2><pre id="self"></pre></section>
+</div>
+<h2>Checklist sebelum kirim (pembayaran privat)</h2>
+<ul>
+  <li>Bedakan mode <em>transparent</em> (semua orang bisa lihat pengirim, penerima, nominal) vs <em>shielded</em> (kepemilikan di dalam pool privat).</li>
+  <li>Periksa alamat/payment link penerima dua kali — pembayaran privat yang salah alamat sulit dilacak balik.</li>
+  <li>Pahami gas abstraction: di AnomaPay gas bisa dibayar sebagai bagian pembayaran, tidak selalu butuh token gas terpisah.</li>
+  <li>Jangan pernah bagikan seed phrase/private key ke situs atau orang mana pun.</li>
+</ul>
+<h2>Glosarium singkat</h2>
+<ul>
+  <li><strong>Shielded pool</strong>: kolam dana bersama; totalnya publik, siapa memiliki berapa di dalamnya privat.</li>
+  <li><strong>Transparent</strong>: saldo dan riwayat transfer terbaca siapa saja di explorer.</li>
+  <li><strong>Gas abstraction</strong>: biaya jaringan dibayar dari token pembayaran itu sendiri.</li>
+</ul>
+<p>Sumber model: <a href="https://docs.anoma.net/anoma-pay-introduction">docs.anoma.net/anoma-pay-introduction</a></p>
+<script type="module">
+import { createWorld, transparentSend, shield, shieldedSend, outsiderView, selfView } from "./sim.js";
+let world = createWorld();
+const out = document.getElementById("outsider");
+const self = document.getElementById("self");
+function render(msg) {
+  const v = outsiderView(world);
+  out.textContent =
+    "Saldo transparan: " + JSON.stringify(v.transparentBalances) + "\n" +
+    "Riwayat transparan: " + JSON.stringify(v.transparentHistory) + "\n" +
+    "Total shielded pool (publik): " + v.poolTotal + "\n" +
+    "Kepemilikan di dalam pool: TERSEMBUNYI\n" +
+    "Riwayat shielded: " + JSON.stringify(v.shieldedHistory);
+  self.textContent = "Saldo shielded Ani: " + selfView(world, "Ani").shieldedBalance +
+    "\nSaldo transparan Ani: " + world.transparent.balances.Ani + (msg ? "\n\n" + msg : "");
+}
+function act(fn) { try { fn(); render(""); } catch (e) { render("Ditolak: " + e.message); } }
+document.getElementById("b-transparent").onclick = () => act(() => transparentSend(world, "Ani", "Budi", 30));
+document.getElementById("b-shield").onclick = () => act(() => shield(world, "Ani", 40));
+document.getElementById("b-shielded").onclick = () => act(() => shieldedSend(world, "Ani", "Citra", 25));
+document.getElementById("b-reset").onclick = () => { world = createWorld(); render(""); };
+render("");
+</script>
+</body>
+</html>
